@@ -1,0 +1,9 @@
+node_modules/
+server/uploads/
+libtv-desktop/dist/
+libtv-desktop/node_modules/
+libtv-desktop/src/python/
+libtv-desktop/src/ffmpeg/
+__pycache__/
+*.pyc
+.env

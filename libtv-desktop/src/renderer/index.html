@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LibTV - 视频生成工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-primary: #1e1e1e;
+            --bg-secondary: #252526;
+            --bg-tertiary: #2d2d30;
+            --bg-hover: #333333;
+            --border-color: #3c3c3c;
+            --text-primary: #d4d4d4;
+            --text-secondary: #808080;
+            --text-muted: #6a6a6a;
+            --accent-blue: #569cd6;
+            --accent-cyan: #4ec9b0;
+            --accent-purple: #6a5acd;
+            --accent-red: #f44747;
+            --btn-primary: #0e639c;
+        }
+        body { 
+            font-family: 'Consolas', 'Monaco', 'Microsoft YaHei', monospace; 
+            background: var(--bg-primary); 
+            color: var(--text-primary); 
+            height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+        }
+        header { 
+            background: linear-gradient(90deg, #252526 0%, #2a2d30 100%); 
+            padding: 14px 24px; 
+            border-bottom: 1px solid var(--border-color); 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        header h1 { font-size: 18px; color: var(--accent-cyan); font-weight: 600; letter-spacing: 0.5px; }
+        header .subtitle { font-size: 12px; color: var(--text-muted); }
+        .main-container { display: flex; flex: 1; overflow: hidden; }
+        .panel { 
+            background: var(--bg-secondary); 
+            padding: 16px; 
+            overflow-y: auto; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 16px; 
+        }
+        .left-panel { width: 320px; border-right: 1px solid var(--border-color); }
+        .middle-panel { flex: 1; min-width: 380px; border-right: 1px solid var(--border-color); }
+        .right-panel { width: 320px; border-left: 1px solid var(--border-color); }
+        
+        .section { 
+            background: var(--bg-tertiary); 
+            border-radius: 12px; 
+            padding: 20px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .section:hover { box-shadow: 0 6px 16px rgba(0,0,0,0.25); }
+        
+        .section-header { 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            margin-bottom: 16px; 
+            padding-bottom: 12px; 
+            border-bottom: 1px solid var(--border-color); 
+        }
+        .section-header h2 { font-size: 15px; color: var(--accent-blue); font-weight: 600; }
+        .section-header .badge { 
+            font-size: 10px; 
+            background: linear-gradient(135deg, #3c3c3c, #4a4a4a); 
+            color: var(--text-secondary); 
+            padding: 3px 10px; 
+            border-radius: 12px; 
+            font-weight: 500;
+        }
+        
+        .form-group { margin-bottom: 16px; }
+        .form-group label { 
+            display: block; 
+            font-size: 12px; 
+            color: var(--text-secondary); 
+            margin-bottom: 8px; 
+            font-weight: 500;
+        }
+        .form-group label .required { color: var(--accent-red); }
+        
+        .form-input { 
+            width: 100%; 
+            background: var(--bg-primary); 
+            border: 1px solid var(--border-color); 
+            color: var(--text-primary); 
+            padding: 12px 14px; 
+            font-size: 12px; 
+            border-radius: 8px; 
+            transition: all 0.2s; 
+        }
+        .form-input:focus { 
+            outline: none; 
+            border-color: var(--accent-blue); 
+            box-shadow: 0 0 0 3px rgba(86, 156, 214, 0.2);
+        }
+        .form-input::placeholder { color: #5a5a5a; }
+        textarea.form-input { min-height: 80px; resize: vertical; }
+        
+        .form-select { 
+            width: 100%; 
+            background: var(--bg-primary); 
+            border: 1px solid var(--border-color); 
+            color: var(--text-primary); 
+            padding: 12px 14px; 
+            font-size: 12px; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            transition: all 0.2s;
+        }
+        .form-select:focus { 
+            outline: none; 
+            border-color: var(--accent-blue); 
+            box-shadow: 0 0 0 3px rgba(86, 156, 214, 0.2);
+        }
+        
+        .btn { 
+            padding: 12px 18px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 13px; 
+            font-family: inherit; 
+            transition: all 0.25s; 
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-weight: 500;
+        }
+        .btn-primary { 
+            background: linear-gradient(135deg, #0e639c, #0d5288); 
+            color: white; 
+            box-shadow: 0 2px 8px rgba(14, 99, 156, 0.4);
+        }
+        .btn-primary:hover { 
+            background: linear-gradient(135deg, #1177bb, #0e6bb5); 
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(14, 99, 156, 0.5);
+        }
+        .btn-secondary { 
+            background: var(--bg-hover); 
+            color: var(--text-primary); 
+            border: 1px solid var(--border-color);
+        }
+        .btn-secondary:hover { 
+            background: #444444; 
+            border-color: #555555;
+        }
+        .btn-success { 
+            background: linear-gradient(135deg, #4ec9b0, #3eb9a0); 
+            color: var(--bg-primary); 
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(78, 201, 176, 0.4);
+        }
+        .btn-success:hover { 
+            background: linear-gradient(135deg, #5dd9c0, #4ec9b0); 
+            transform: translateY(-1px);
+        }
+        .btn-purple { 
+            background: linear-gradient(135deg, #6a5acd, #5a4abd); 
+            color: white; 
+            box-shadow: 0 2px 8px rgba(106, 90, 205, 0.4);
+        }
+        .btn-purple:hover { 
+            background: linear-gradient(135deg, #7b68ee, #6a5acd); 
+            transform: translateY(-1px);
+        }
+        .btn:disabled { 
+            opacity: 0.5; 
+            cursor: not-allowed; 
+            transform: none !important;
+        }
+        .btn-block { width: 100%; }
+        .btn-sm { padding: 8px 14px; font-size: 12px; }
+        
+        .inline-group { display: flex; gap: 10px; align-items: center; }
+        .inline-group .form-input { flex: 1; }
+        .inline-group .form-input[type="number"] { width: 80px; flex: none; text-align: center; }
+        
+        .file-drop { 
+            border: 2px dashed var(--border-color); 
+            border-radius: 12px; 
+            padding: 28px; 
+            text-align: center; 
+            cursor: pointer; 
+            transition: all 0.25s;
+            background: rgba(0,0,0,0.1);
+        }
+        .file-drop:hover { 
+            border-color: var(--accent-blue); 
+            background: rgba(86, 156, 214, 0.1);
+            transform: scale(1.01);
+        }
+        .file-drop.dragover { 
+            border-color: var(--accent-cyan); 
+            background: rgba(78, 201, 176, 0.15);
+        }
+        
+        .file-list { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 8px; 
+            max-height: 150px; 
+            overflow-y: auto; 
+        }
+        .compress-file-list { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 6px; 
+            max-height: 120px; 
+            overflow-y: auto; 
+        }
+        .file-item { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            padding: 10px 14px; 
+            background: var(--bg-primary); 
+            border-radius: 8px; 
+            font-size: 12px; 
+            border: 1px solid var(--border-color);
+            transition: all 0.2s;
+        }
+        .file-item:hover { border-color: #555555; }
+        .file-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 8px; }
+        .file-item .btn-remove { 
+            background: none; 
+            border: none; 
+            color: var(--accent-red); 
+            cursor: pointer; 
+            padding: 4px 8px; 
+            font-size: 14px;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+        .file-item .btn-remove:hover { opacity: 1; }
+        
+        .preview-img { 
+            max-width: 100%; 
+            max-height: 130px; 
+            border-radius: 10px; 
+            margin-bottom: 10px; 
+            position: relative; 
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+        .preview-img img { 
+            max-width: 100%; 
+            max-height: 130px; 
+            border-radius: 10px; 
+            display: block;
+        }
+        .preview-img .btn-remove { 
+            position: absolute; 
+            top: 6px; 
+            right: 6px; 
+            background: var(--accent-red); 
+            color: white; 
+            border: none; 
+            width: 22px; 
+            height: 22px; 
+            border-radius: 50%; 
+            cursor: pointer; 
+            font-size: 14px; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+        
+        .progress-bar { 
+            height: 8px; 
+            background: var(--bg-primary); 
+            border-radius: 4px; 
+            overflow: hidden; 
+            margin-bottom: 10px; 
+        }
+        .progress-bar .fill { 
+            height: 100%; 
+            background: linear-gradient(90deg, var(--accent-cyan), #6ad9c0); 
+            width: 0%; 
+            transition: width 0.3s; 
+            border-radius: 4px;
+        }
+        .progress-text { 
+            font-size: 12px; 
+            color: var(--text-secondary); 
+            text-align: center; 
+        }
+        
+        .terminal { 
+            flex: 1; 
+            padding: 16px; 
+            overflow-y: auto; 
+            font-size: 13px; 
+            line-height: 1.6; 
+            background: var(--bg-primary); 
+            border-top: 1px solid var(--border-color);
+        }
+        .terminal .line { margin-bottom: 6px; }
+        .terminal .prompt { color: var(--accent-cyan); }
+        .terminal .output { color: var(--text-secondary); }
+        .terminal .success { color: var(--accent-cyan); }
+        .terminal .error { color: var(--accent-red); }
+        .terminal .info { color: var(--accent-blue); }
+        .terminal .result { color: #ce9178; }
+        
+        .terminal-input { 
+            background: var(--bg-secondary); 
+            border: none; 
+            color: var(--text-primary); 
+            font-family: inherit; 
+            font-size: 13px; 
+            padding: 14px 18px; 
+            outline: none;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .status-bar { 
+            background: linear-gradient(90deg, #007acc, #0e639c); 
+            color: white; 
+            padding: 8px 20px; 
+            font-size: 12px; 
+            display: flex; 
+            justify-content: space-between;
+            font-weight: 500;
+        }
+        
+        /* 首次配置弹窗 */
+        .setup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .setup-overlay.hidden { display: none; }
+        .setup-modal {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 32px;
+            width: 450px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+        .setup-modal h2 {
+            color: var(--accent-cyan);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .setup-modal p {
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+        .setup-modal .form-group {
+            margin-bottom: 20px;
+        }
+        .setup-modal .btn-primary {
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: #424242; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555555; }
+    </style>
+</head>
+<body>
+    <!-- 首次配置弹窗 -->
+    <div class="setup-overlay" id="setupOverlay">
+        <div class="setup-modal">
+            <h2>🎬 欢迎使用 LibTV</h2>
+            <p>首次使用请先配置 Access Key 和下载目录</p>
+            <div class="form-group">
+                <label>Access Key <span class="required">*</span></label>
+                <input type="password" id="setupAccessKey" class="form-input" placeholder="输入您的 Access Key">
+            </div>
+            <div class="form-group">
+                <label>下载目录</label>
+                <div class="inline-group">
+                    <input type="text" id="setupDownloadDir" class="form-input" placeholder="选择下载目录">
+                    <button class="btn btn-secondary btn-sm" id="selectDownloadDirBtn">📂</button>
+                </div>
+            </div>
+            <button class="btn btn-primary" id="startAppBtn">开始使用</button>
+        </div>
+    </div>
+
+    <header>
+        <h1>🎬 LibTV</h1>
+        <span class="subtitle">桌面视频生成工具</span>
+    </header>
+    <div class="main-container">
+        <!-- 左侧面板: 参考图生图 -->
+        <div class="panel left-panel">
+            <div class="section">
+                <div class="section-header">
+                    <h2>🖼️ 参考图生图</h2>
+                    <span class="badge">文生图</span>
+                </div>
+                <div class="form-group">
+                    <label>选择参考图（支持多图）</label>
+                    <input type="file" id="imageGenFileInput" multiple accept="image/*" style="display:none;">
+                    <button class="btn btn-secondary btn-block" id="selectImageGenRefBtn">📂 选择参考图</button>
+                    <div id="imageGenFileList" style="margin-top:6px;display:none;"></div>
+                </div>
+                <div class="form-group">
+                    <label>图片压缩</label>
+                    <input type="file" id="imageGenCompressFileInput" multiple accept="image/*" style="display:none;">
+                    <div class="inline-group">
+                        <input type="number" id="imageGenCompressSize" value="500" min="50" max="2000" class="form-input">
+                        <button class="btn btn-secondary btn-sm" id="compressImageGenBtn">压缩</button>
+                        <button class="btn btn-purple btn-sm" id="useImageGenCompressedBtn" disabled>用作参考</button>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" id="selectImageGenCompressBtn" style="margin-top:6px;width:100%;">📂 选择图片压缩</button>
+                    <div class="image-gen-compress-result" id="imageGenCompressResult" style="display:none;margin-top:6px;"></div>
+                </div>
+                <div class="form-group">
+                    <label>选择模型</label>
+                    <select id="imageGenModel" class="form-select">
+                        <option value="">自动选择模型</option>
+                        <option value="Midjourney">Midjourney</option>
+                        <option value="Seedream 5.0">Seedream 5.0</option>
+                        <option value="Wan 2.6">Wan 2.6</option>
+                        <option value="Kling 3.0">Kling 3.0</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>图片描述 <span class="required">*</span></label>
+                    <textarea id="imageGenPrompt" class="form-input" placeholder="描述你想生成的图片..."></textarea>
+                </div>
+                <button class="btn btn-primary btn-block" id="imageGenBtn">🖼️ 生成图片</button>
+                <div class="preview-img" id="imageGenResult" style="display:none;margin-top:12px;">
+                    <img id="imageGenResultImg" src="">
+                </div>
+                <div class="form-group" style="margin-top:12px;">
+                    <label>下载路径</label>
+                    <div class="inline-group">
+                        <input type="text" id="imageGenDownloadDir" class="form-input" placeholder="留空使用默认目录">
+                        <button class="btn btn-success btn-sm" id="imageGenDownloadBtn">📥</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 中间面板: 视频生成 -->
+        <div class="panel middle-panel">
+            <div class="section">
+                <div class="section-header">
+                    <h2>🎬 视频生成</h2>
+                    <span class="badge">视频创作</span>
+                </div>
+                <button class="btn btn-purple btn-block" id="newProjectBtn" style="margin-bottom:16px;">📄 创建新画布项目</button>
+                
+                <div class="form-group">
+                    <label>参考文件</label>
+                    <input type="file" id="fileInput" multiple accept="image/*,video/*" style="display:none;">
+                    <div class="file-drop" id="uploadArea">
+                        <p>拖拽文件到此处或点击选择</p>
+                    </div>
+                    <div class="file-list" id="fileList"></div>
+                    <p style="font-size:11px;color:#6a6a6a;margin-top:6px;">💡 图片上传失败，请压缩图片</p>
+                </div>
+                
+                <div class="form-group">
+                    <label>图片压缩</label>
+                    <input type="file" id="compressFileInput" multiple accept="image/*" style="display:none;">
+                    <div class="inline-group">
+                        <input type="number" id="compressSize" value="500" min="50" max="2000" class="form-input">
+                        <button class="btn btn-secondary btn-sm" id="compressBtn" disabled>压缩</button>
+                        <button class="btn btn-purple btn-sm" id="useCompressedBtn" disabled>用作参考</button>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" id="selectCompressFileBtn" style="margin-top:8px;width:100%;">📂 选择图片压缩</button>
+                    <span id="compressFileName" style="font-size:11px;color:#808080;margin-left:5px;"></span>
+                    <div class="preview-img" id="compressPreview" style="display:none;margin-top:10px;">
+                        <img id="compressPreviewImg" src="" style="max-width:100%;max-height:120px;border-radius:8px;">
+                    </div>
+                    <div class="preview-img" id="compressResult" style="display:none;margin-top:10px;">
+                        <img id="compressResultImg" src="" style="max-width:100%;max-height:120px;border-radius:8px;border:1px solid var(--accent-cyan);">
+                    </div>
+                    <div class="compress-file-list" id="compressFileList" style="display:none;margin-top:10px;"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label>视频描述 <span class="required">*</span></label>
+                    <textarea id="promptInput" class="form-input" placeholder="例如：生成一个5秒的小猫视频，二次元风格"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>选择模型</label>
+                    <select id="modelSelect" class="form-select">
+                        <option value="">自动选择</option>
+                        <option value="Seedance 2.0">Seedance 2.0</option>
+                        <option value="Kling 3.0">Kling 3.0</option>
+                        <option value="Kling O3">Kling O3</option>
+                        <option value="Wan 2.6">Wan 2.6</option>
+                    </select>
+                </div>
+                
+                <button class="btn btn-primary btn-block" id="generateBtn">🚀 开始生成</button>
+                
+                <div class="form-group">
+                    <label>时长设置</label>
+                    <div class="inline-group">
+                        <input type="number" id="durationInput" value="5" min="5" max="15" class="form-input">
+                        <span>秒</span>
+                        <button type="button" class="btn btn-secondary btn-sm" id="shortDramaBtn">📺 漫剧模式</button>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>画幅比例</label>
+                    <select id="resolutionSelect" class="form-select">
+                        <option value="">自动</option>
+                        <option value="16:9">16:9 横屏</option>
+                        <option value="9:16">9:16 竖屏</option>
+                        <option value="1:1">1:1 方屏</option>
+                        <option value="3:4">3:4 竖屏</option>
+                        <option value="4:3">4:3 横屏</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>清晰度</label>
+                    <select id="qualitySelect" class="form-select">
+                        <option value="">自动</option>
+                        <option value="480p">480p</option>
+                        <option value="720p">720p</option>
+                        <option value="1080p">1080p</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>下载视频</label>
+                    <input type="text" id="downloadDirInput" class="form-input" placeholder="留空使用默认下载目录">
+                </div>
+                
+                <div class="form-group">
+                    <label>下载方式</label>
+                    <div style="display:flex;gap:15px;align-items:center;">
+                        <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+                            <input type="radio" name="downloadMode" value="latest" checked>下载最近一次
+                        </label>
+                        <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+                            <input type="radio" name="downloadMode" value="session">输入Session ID
+                        </label>
+                    </div>
+                    <div id="sessionInput" style="display:none;margin-top:8px;">
+                        <input type="text" id="sessionIdInput" class="form-input" placeholder="输入 Session ID...">
+                    </div>
+                </div>
+                
+                <button class="btn btn-success btn-block" id="downloadBtn">📥 下载视频</button>
+                
+                <div class="form-group" style="margin-top:16px;padding:12px;background:#1e1e1e;border-radius:6px;">
+                    <label style="color:#569cd6;">🔑 Access Key</label>
+                    <div class="inline-group" style="margin-top:8px;">
+                        <input type="password" id="accessKeyInput" class="form-input" placeholder="输入 Access Key...">
+                        <button class="btn btn-secondary btn-sm" id="saveAccessKey">保存</button>
+                    </div>
+                    <div id="accessKeyStatus" style="font-size:11px;margin-top:6px;"></div>
+                </div>
+                
+                <div style="margin-top:12px;font-size:11px;color:#808080;">
+                    📂 生成视频下载目录：<span id="downloadDir">默认目录</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 终端区域 -->
+        <div class="terminal-container" style="flex:1;display:flex;flex-direction:column;min-width:300px;">
+            <div class="terminal" id="terminal">
+                <div class="line"><span class="prompt">libtv@local</span>:<span class="info">~</span>$ <span class="command">欢迎使用 LibTV 桌面版</span></div>
+                <div class="line"><span class="output">请先配置 Access Key</span></div>
+                <div class="line"><span class="output">--</span></div>
+            </div>
+            <input type="text" class="terminal-input" id="terminalInput" placeholder="输入命令或自然语言...">
+        </div>
+        
+        <!-- 右侧面板: 视频拼接 + 截取尾帧 -->
+        <div class="panel right-panel">
+            <div class="section">
+                <div class="section-header">
+                    <h2>🔗 视频拼接</h2>
+                </div>
+                <input type="file" id="concatFileInput" multiple accept="video/mp4,video/quicktime,video/webm" style="display:none;">
+                <div class="file-drop" id="concatArea" style="padding:16px;">
+                    <p>拖拽视频到此处</p>
+                </div>
+                <div class="concat-video-preview" id="concatVideoPreview" style="display:none;margin-top:10px;">
+                    <video id="concatPreviewVideo" controls style="width:100%;max-height:150px;border-radius:8px;border:1px solid var(--border-color);"></video>
+                </div>
+                <div class="file-list" id="concatList"></div>
+                <button class="btn btn-purple btn-block" id="concatBtn" disabled>🔗 拼接视频</button>
+                <div class="concat-progress" id="concatProgress">
+                    <div class="progress-bar"><div class="fill" id="concatProgressFill"></div></div>
+                    <div class="progress-text" id="concatProgressText">处理中...</div>
+                </div>
+                <div class="form-group" style="margin-top:12px;">
+                    <label>下载拼接视频</label>
+                    <div class="inline-group">
+                        <input type="text" id="concatDownloadDir" class="form-input" placeholder="留空使用默认目录">
+                        <button class="btn btn-success btn-sm" id="concatDownloadBtn" disabled>📥</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section" style="margin-top:16px;">
+                <div class="section-header">
+                    <h2>🖼️ 截取尾帧</h2>
+                </div>
+                <div class="form-group">
+                    <label>选择视频</label>
+                    <input type="file" id="extractFrameInput" accept="video/mp4,video/quicktime,video/webm" style="display:none;">
+                    <button class="btn btn-secondary btn-block" id="selectExtractVideoBtn">📂 选择视频</button>
+                </div>
+                <div class="extract-video-preview" id="extractVideoPreview" style="display:none;margin-top:10px;">
+                    <video id="extractInputVideo" controls style="width:100%;max-height:150px;border-radius:8px;border:1px solid var(--border-color);"></video>
+                </div>
+                <button class="btn btn-purple btn-block" id="extractFrameBtn" disabled style="margin-top:8px;">🖼️ 提取帧</button>
+                <div class="preview-img" id="extractPreview" style="display:none;margin-top:12px;">
+                    <img id="extractFrameImg" src="">
+                </div>
+                <div class="form-group" style="margin-top:12px;">
+                    <label>下载图片</label>
+                    <div class="inline-group">
+                        <input type="text" id="extractFrameDownloadDir" class="form-input" placeholder="留空使用默认目录">
+                        <button class="btn btn-success btn-sm" id="downloadFrameBtn" disabled>📥</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="status-bar">
+        <span id="statusText">就绪</span>
+        <span id="statusDownloadDir">下载目录: 默认</span>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>

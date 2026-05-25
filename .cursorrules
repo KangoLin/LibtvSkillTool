@@ -1,0 +1,11 @@
+# 项目规则
+
+## 文件路径标注
+
+当引用项目中的文件时，必须在文件路径前添加 `//` 前缀标注目录。
+
+示例：
+- 引用 server.js → //server/server.js
+- 引用 app.js → //public/app.js
+- 引用 config.json → //server/config.json
+- 引用 index.html → //public/index.html
